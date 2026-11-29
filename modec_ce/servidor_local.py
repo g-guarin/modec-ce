@@ -66,9 +66,12 @@ class MiniTransformer(torch.nn.Module):
         cfg = self.cfg
         L = pasado[0][0].shape[1] if pasado else 0
         n = len(ids)
+        if n == 0:
+            raise ValueError("avanzar() necesita al menos un token nuevo: con el prefijo entero en caché "
+                             "no hay posición desde la que leer logits")
         if L + n > cfg.max_pos:
             raise ValueError("entrada más larga que max_pos")
-        x = self.emb(torch.tensor(ids)) + self.pos(torch.arange(L, L + n))
+        x = self.emb(torch.tensor(ids, dtype=torch.long)) + self.pos(torch.arange(L, L + n))
         h, dh = cfg.cabezas, cfg.dim // cfg.cabezas
         nuevo = []
         mascara = torch.ones(n, L + n, dtype=torch.bool).tril(diagonal=L)
@@ -146,9 +149,21 @@ class ServicioLocal:
         with self._lock:
             ids = tuple(ids_de(texto))
             t0 = time.perf_counter()
+            if not ids:
+                raise ValueError("petición sin tokens")
             hallado = self.cache.buscar(ids)
             acierto = len(hallado[0]) if hallado else 0
             pasado = hallado[1] if hallado else None
+            if acierto >= len(ids):
+                # Acierto total: el prefijo almacenado cubre la entrada completa. Hay que recalcular
+                # al menos el último token, porque los logits se leen de la última posición. Sin esto
+                # el paso adelante recibía una lista vacía y el servidor caía justo en el caso de
+                # máximo aprovechamiento del caché, que es el que este proyecto mide.
+                acierto = len(ids) - 1
+                recortado = self.cache.buscar(ids[:acierto]) if acierto else None
+                pasado = _recortar(hallado[1], acierto) if acierto else None
+                if recortado and len(recortado[0]) == acierto:
+                    pasado = recortado[1]
             logits, kv = self.modelo.avanzar(list(ids[acierto:]), pasado)
             t_prefill = time.perf_counter() - t0
             self.cache.registrar(ids, kv)
