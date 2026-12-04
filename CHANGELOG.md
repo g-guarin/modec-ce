@@ -1,5 +1,39 @@
 # Historia de versiones
 
+## 0.4.0 — 2026-11-29
+
+Corrección de un fallo del servidor local en el caso de máximo aprovechamiento del caché,
+diseño y anclaje temporal del piloto de Super-Tokens, y corrección del LEEME de un sello.
+
+### El servidor local fallaba en el acierto total del caché de prefijos
+
+- Con el caché cubriendo la entrada completa —el caso que este proyecto mide— `modec_ce/servidor_local.py`
+  lanzaba `RuntimeError` en lugar de responder. El camino documentado en el Inicio rápido,
+  `python -B -m modec_ce piloto-local`, ejercita ese fichero.
+- Corregido, con prueba de regresión propia en `tests/test_acierto_total_cache.py`: 5 casos que cubren
+  el acierto total, el acierto parcial, la ausencia de acierto y los límites del tope de tokens.
+- Las pruebas anteriores no cubrían el caso: pasaban las 75 de la edición publicada.
+
+### Diseño del piloto de Super-Tokens, escrito antes de ejecutarlo
+
+- `docs/diseno-piloto-supertokens.md`: diseño factorial 2x2 declarado antes de la corrida, con
+  hipótesis, topes y criterios de parada escritos de antemano.
+- Ancla temporal RFC 3161 del documento de diseño en `sello/`, obtenida de FreeTSA, de modo que la
+  fecha del diseño es verificable por un tercero.
+- Simulación C.1 añadida a `modec_ce/simulacion.py`, con sus pruebas.
+
+### El LEEME de un sello describía una bitácora ajena
+
+- El LEEME del sello del documento de diseño describía los ficheros de otra corrida. Corregido.
+- Retiradas las rutas absolutas de Windows de los ficheros de texto bajo `sello/`, con prueba que lo
+  vigila.
+
+### Corrección de metadatos posterior a la etiqueta
+
+- La constante `__version__`, el campo `version` del archivo de citación, su fecha y el DOI de la
+  versión quedaron alineados a 0.4.0 en un commit posterior sobre `main`. **Límite declarado:** el
+  árbol de la etiqueta `v0.4.0` y la copia archivada en Zenodo conservan `0.3.0` en esos campos.
+
 ## 0.3.0 — 2026-11-23
 
 Primer piloto real contra un segundo proveedor: replicación del efecto y corrección de un

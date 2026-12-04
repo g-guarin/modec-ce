@@ -131,7 +131,7 @@ Nota "DIGEST SELLADO: $digest"
 # A partir de aquí se trabaja DENTRO de la carpeta de salida y se le pasan a openssl y curl
 # nombres sueltos, nunca rutas. Motivo: la ruta de este repositorio contiene espacios y
 # paréntesis, y al pasarla a un programa externo llega cortada en el primer espacio —openssl
-# respondió «Could not open file ... C:\Users\Usuario\Desktop\PLATAFOR-MENS»—. Con nombres
+# respondió «Could not open file ...» con la ruta cortada en el primer espacio—. Con nombres
 # sueltos el problema no puede darse, venga la carpeta donde venga.
 Push-Location -LiteralPath $destino
 try {
