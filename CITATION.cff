@@ -13,8 +13,8 @@ authors:
 repository-code: "https://github.com/g-guarin/modec-ce"
 url: "https://g-guarin.github.io/modec-ce/"
 license: Apache-2.0
-version: 0.4.0
-date-released: 2026-11-29
+version: 0.4.1
+date-released: 2026-12-07
 doi: 10.5281/zenodo.24458219
 identifiers:
   - type: doi
