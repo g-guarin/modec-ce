@@ -1,5 +1,24 @@
 # Historia de versiones
 
+## 0.4.1 — 2026-12-07
+
+Actualizacion de una dependencia de la integracion continua y alineacion de los metadatos de version.
+
+### Integracion continua
+
+- `actions/setup-python` pasa de la version 5 a la 7. La plataforma ya forzaba la ejecucion sobre el
+  motor nuevo y las ocho tareas lo advertian en cada corrida.
+
+### Metadatos de version
+
+- La constante `__version__`, el campo `version` del archivo de citacion y su fecha quedan en 0.4.1.
+- **Limite declarado:** la etiqueta `v0.4.0` y su copia archivada conservan `0.3.0` en esos campos,
+  porque la alineacion se publico en el commit `b3b322e`, posterior a esa etiqueta. La edicion
+  archivada de la 0.4.0 se identifica por su commit `9fa2922`.
+- El identificador de archivo propio de una version no puede figurar en su propio arbol, porque se
+  emite al archivar la publicacion. El de concepto, que resuelve siempre a la version mas reciente,
+  si esta declarado en el archivo de citacion.
+
 ## 0.4.0 — 2026-11-29
 
 Corrección de un fallo del servidor local en el caso de máximo aprovechamiento del caché,
