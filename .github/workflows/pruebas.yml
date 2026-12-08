@@ -79,3 +79,48 @@ jobs:
         run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Suite completa, incluida la prueba del servidor local
         run: python -B -m unittest discover -s tests
+      - name: El repositorio mide su propia corrida y encadena la evidencia
+        # Hasta aqui el repositorio publicaba simulaciones y pruebas aprobadas, no una medicion
+        # propia. Este paso ejecuta el piloto contra el servidor local y deja la cadena de
+        # evidencia de la corrida. El comando devuelve 3 si la corrida se detuvo por un dato que
+        # el proveedor no informo: entonces el trabajo falla, que es la conducta que declara
+        # SECURITY.md. No se cuenta como cero lo que no se informo.
+        run: python -B -m modec_ce piloto-local
+      - name: Verificar la cadena recalculandola
+        # Paso separado a proposito: recalcula la cadena desde el registro y falla si no es
+        # integra. Verificar en el mismo paso que mide no comprueba nada.
+        run: |
+          carpeta="$(ls -d resultados/piloto_local_* | tail -n 1)"
+          echo "CARPETA_CORRIDA=$carpeta" >> "$GITHUB_ENV"
+          python -B -m modec_ce verificar "$carpeta"
+      - name: Dejar la corrida legible sin ejecutar nada
+        # El resumen de la corrida queda en la pagina del propio trabajo: un tercero lee la cifra,
+        # su procedencia y la integridad de la cadena sin clonar ni ejecutar el repositorio.
+        run: |
+          python -B - "$CARPETA_CORRIDA" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          from pathlib import Path
+          c = Path(sys.argv[1])
+          r = json.loads((c / "resumen.json").read_text(encoding="utf-8"))
+          print(f"## Corrida medida y sellada por el propio repositorio\n")
+          print(f"- carpeta: `{c}`")
+          print(f"- proveedor: `{r.get('proveedor')}` · modelo: `{r.get('modelo')}`")
+          print(f"- ahorro relativo: `{r.get('ahorro_relativo')}`")
+          print(f"- criterio del 30 % en todas las corridas: `{r.get('criterio_30pct_todas')}`")
+          print(f"- detenido: `{r.get('detenido')}`")
+          print(f"- cadena de evidencia integra: `{r.get('verificacion', {}).get('integra')}`\n")
+          print("| corrida | ahorro | reduccion de latencia |")
+          print("|---|---|---|")
+          for k, d in r.get("corridas", {}).items():
+              print(f"| {k} | {d.get('ahorro_relativo')} | {d.get('reduccion_latencia')} |")
+          print("\nProcedencia declarada por la herramienta:\n")
+          print("```json")
+          print(json.dumps(r.get("procedencia"), indent=2, ensure_ascii=False))
+          print("```")
+          PY
+      - name: Guardar la corrida sellada
+        uses: actions/upload-artifact@v7
+        with:
+          name: corrida-sellada
+          path: ${{ env.CARPETA_CORRIDA }}
+          retention-days: 90
