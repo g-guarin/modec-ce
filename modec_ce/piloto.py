@@ -12,7 +12,8 @@ Diseño (ajustado tras la primera propuesta):
   * Historial sintético y determinista: no se realimenta la salida del modelo, así el
     contenido sigue idéntico en ambos brazos.
   * Fallo cerrado: tope de llamadas, cota preflight (todo como fallo de caché a la tarifa
-    más alta), parada ante el primer error HTTP, uso ausente (P2) o presupuesto superado.
+    más alta), parada ante el primer error HTTP, uso ausente (P2, con la excepción de
+    `cache_write_tokens` que declara `proveedores.py`) o presupuesto superado.
 
 La clave se lee de la variable de entorno del proveedor y nunca se escribe. No se guardan
 prompts ni respuestas: solo huellas, conteos, latencias y costos, sellados con PESD P1.

@@ -6,6 +6,13 @@ cuatro magnitudes: acierto de caché, escritura de caché, entrada sin caché y 
 La presencia de cada campo se clasifica con PESD P2: un campo AUSENTE no es cero y deja
 la llamada NO_EVALUABLE.
 
+Excepción documentada, y es la única: en OpenAI y OpenRouter, `cache_write_tokens` NO entra en
+la clasificación de presencia (`rutas` de `_norm_openai`) y se toma como 0 cuando la respuesta no
+lo trae **o cuando lo trae malformado** —nulo, negativo, texto o booleano—, porque `_entero`
+devuelve None en esos casos y el `or 0` lo convierte en cero. El resto de los campos de uso sí
+falla cerrado. Si esta excepción cambia, cambian con ella `SECURITY.md`, la regla 2 de
+`CONTRIBUTING.md`, el LEEME en sus dos ediciones y el resumen del fichero de citación.
+
 Política de caché, igual para todos los brazos de un mismo proveedor (lo único que
 cambia entre brazos es el orden de los segmentos):
   deepseek    automática (Context Caching on Disk)

@@ -11,7 +11,7 @@
 
 **MODEC-CE does not offer a new way to cut LLM costs. It offers a way to prove how much they were cut, so that someone else can check it.**
 
-It measures the saving from laying prompts out to hit the provider's prefix cache in a multi-agent workload, and seals every measurement in an evidence chain verifiable with no dependencies. Every figure is marked estimated, measured or derived, and anything the provider does not report is recorded as ABSENT rather than counted as zero.
+It measures the saving from laying prompts out to hit the provider's prefix cache in a multi-agent workload, and seals every measurement in an evidence chain verifiable with no dependencies. Every figure is marked estimated, measured or derived, and anything the provider does not report is recorded as ABSENT rather than counted as zero, with one documented exception (`cache_write_tokens` on OpenAI and OpenRouter).
 
 It is aimed at whoever **has to defend a cost figure to someone else** — whoever charges for it, buys it, audits it or publishes it — not only at whoever wants a smaller bill. The reason is the table below: the saving depends so much on the shape of the workload that somebody else's percentage is not a basis for a decision.
 
@@ -19,7 +19,7 @@ It is aimed at whoever **has to defend a cost figure to someone else** — whoev
 
 1. **Cache-aware layout.** Prompt segments are ordered from most stable to most volatile: `FOUNDATION → CONTEXT → HISTORY → ROLE → TASK → VOLATILE`. Content is identical across arms, the configurations being compared (checked with a SHA-256 fingerprint); only the order changes. Providers bill cache-hit input at a fraction of the normal price.
 2. **History as Super-Tokens.** Each earlier output is replaced by an `artifact://sha256:…` reference, a fragment of at most 350 characters (truncated, not a semantic summary) and its `[H-nnn]` anchors, copied from the full output.
-3. **Sealed evidence.** Each measurement goes into a SHA-256 chain, each record linked to the previous one through `hash_previo`, with an optional HMAC. A usage field the provider does not report is recorded as ABSENT, never as "0 cache hits", and the run stops (fail closed: when in doubt, it stops instead of assuming).
+3. **Sealed evidence.** Each measurement goes into a SHA-256 chain, each record linked to the previous one through `hash_previo`, with an optional HMAC. A usage field the provider does not report is recorded as ABSENT, never as "0 cache hits", and the run stops (fail closed: when in doubt, it stops instead of assuming). One documented exception: on OpenAI and OpenRouter a missing `cache_write_tokens` is taken as 0 and does not enter the presence classification.
 
 Putting static content first is something providers already recommend. What MODEC-CE adds is **measuring it** on a multi-agent workload with identical content in both arms, and **leaving the measurement verifiable**.
 
@@ -60,7 +60,7 @@ What it does **not** do is in [SECURITY.md](SECURITY.md): without a key it prove
 Two behaviours in this repository are not improvised. They come from the author's **PESD structural-pattern** framework, and both are implemented here in the open:
 
 - **P1, chained sealing.** Each record carries the previous record's digest, so ordering is part of what is sealed (`modec_ce/nucleo.py`). The repository ships its own independent minimal chain and uses the PESD core only when it happens to be available.
-- **P2, presence sentinel.** A datum that does not arrive is never replaced by a default: it is marked ABSENT and the process stops (`modec_ce/evidencia.py`). It governs both the provider's usage fields and the seal's own provenance fields, which stay `null` and declared ABSENT when they cannot be obtained.
+- **P2, presence sentinel.** A datum that does not arrive is never replaced by a default: it is marked ABSENT and the process stops (`modec_ce/evidencia.py`), with one documented exception (`cache_write_tokens` on OpenAI and OpenRouter). It governs both the provider's usage fields and the seal's own provenance fields, which stay `null` and declared ABSENT when they cannot be obtained.
 
 Both can be read, run and attacked inside this repository with no access to anything else: the test suite includes the case where P2 halts a run, and the case where a chain rewritten without signatures is rejected.
 

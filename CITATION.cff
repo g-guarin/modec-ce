@@ -13,8 +13,8 @@ authors:
 repository-code: "https://github.com/g-guarin/modec-ce"
 url: "https://g-guarin.github.io/modec-ce/"
 license: Apache-2.0
-version: 0.4.1
-date-released: 2026-12-07
+version: 0.4.2
+date-released: 2026-12-08
 doi: 10.5281/zenodo.24458219
 abstract: >-
   MODEC-CE no propone una forma nueva de abaratar el uso de modelos de lenguaje: propone una forma
@@ -25,7 +25,8 @@ abstract: >-
   el commit del código dentro del sello, que se verifica con una herramienta incluida y sin
   instalar dependencias. El costo se deriva de una tabla de tarifas fechada y cada cifra se marca
   como ESTIMADA, MEDIDA o DERIVADA; un dato que el proveedor no informa se declara AUSENTE y
-  detiene la corrida, en lugar de contarse como cero. Está dirigido a quien debe sostener una cifra
+  detiene la corrida, en lugar de contarse como cero, con una excepción documentada para
+  `cache_write_tokens` en OpenAI y OpenRouter. Está dirigido a quien debe sostener una cifra
   de costo ante otro -consultoría, compras, auditoría, publicación- y no solo a quien quiere una
   factura menor, porque el ahorro depende tanto de la forma de la carga que un porcentaje ajeno no
   sirve para decidir. Implementa de forma inspeccionable dos patrones estructurales PESD del autor:

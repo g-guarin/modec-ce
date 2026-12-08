@@ -9,7 +9,7 @@
 
 **MODEC-CE no propone una forma nueva de abaratar el uso de modelos de lenguaje. Propone una forma de demostrar cuánto se abarató, que un tercero pueda comprobar.**
 
-Mide el ahorro de disponer los prompts para aprovechar el caché de prefijos del proveedor en una orquestación multiagente, y sella cada medición en una cadena de evidencia verificable sin instalar nada. Cada cifra queda marcada como estimada, medida o derivada, y lo que el proveedor no informa se declara AUSENTE en lugar de contarse como cero.
+Mide el ahorro de disponer los prompts para aprovechar el caché de prefijos del proveedor en una orquestación multiagente, y sella cada medición en una cadena de evidencia verificable sin instalar nada. Cada cifra queda marcada como estimada, medida o derivada, y lo que el proveedor no informa se declara AUSENTE en lugar de contarse como cero, con una excepción documentada: `cache_write_tokens` en OpenAI y OpenRouter.
 
 Está dirigido a quien **debe sostener una cifra de costo ante alguien más** —quien la cobra, quien la compra, quien la audita, quien la publica— y no solo a quien quiere una factura menor. La razón está en [la tabla de más abajo](#qué-resuelve-esto-que-la-documentación-del-proveedor-no-resuelve): el ahorro depende tanto de la forma de la carga que un porcentaje ajeno no sirve para decidir.
 
@@ -17,7 +17,7 @@ Está dirigido a quien **debe sostener una cifra de costo ante alguien más** �
 
 1. **Disposición consciente del caché.** Ordena los segmentos de cada prompt de lo más estable a lo más variable: `FUNDACION → CONTEXTO → HISTORIAL → ROL → TAREA → VOLATIL`. El contenido es el mismo y se comprueba con una huella SHA-256; solo cambia el orden. Los proveedores cobran la entrada que acierta en su caché a una fracción del precio (según `datos/precios.json`, leído el 2026-11-20: DeepSeek 2 %; Anthropic 10 %, más un recargo de 1,25 veces el precio normal al escribir en el caché; OpenAI 4.1 25 %).
 2. **Historial en Super-Tokens.** Cada salida anterior se sustituye por una referencia `artifact://sha256:…`, un fragmento de hasta 350 caracteres (truncado, no un resumen semántico) y la lista de sus anclas `[H-nnn]`, copiada de la salida completa. La métrica C.1 de MODEC mide cuánto se reduce el historial y si se conservan las anclas.
-3. **Evidencia sellada.** Cada medición se sella en una cadena SHA-256 con `hash_previo` y HMAC opcional. Un campo de uso que el proveedor no informa queda AUSENTE, nunca «0 aciertos», y la corrida se detiene (fallo cerrado: ante la duda, se detiene en vez de suponer).
+3. **Evidencia sellada.** Cada medición se sella en una cadena SHA-256 con `hash_previo` y HMAC opcional. Un campo de uso que el proveedor no informa queda AUSENTE, nunca «0 aciertos», y la corrida se detiene (fallo cerrado: ante la duda, se detiene en vez de suponer), con una excepción documentada: `cache_write_tokens` en OpenAI y OpenRouter.
 
 Es una práctica que los proveedores recomiendan: poner primero el contenido estático. Lo que MODEC-CE añade es **medirlo** en una carga multiagente con contenido idéntico entre brazos y **dejar la medición sellada**.
 
@@ -61,7 +61,7 @@ Contra eso protege cada pieza, y contra nada más:
 | ¿Se retocó el resultado después? | Cada registro encadena el digest del anterior |
 | ¿De dónde salen los precios? | Tabla de tarifas fechada y con su fuente, separada del código |
 | ¿Cuánto es medido y cuánto supuesto? | Cada cifra se marca ESTIMADA, MEDIDA o DERIVADA |
-| ¿Y lo que el proveedor no informó? | Queda AUSENTE y la corrida se detiene; nunca se cuenta como cero |
+| ¿Y lo que el proveedor no informó? | Queda AUSENTE y la corrida se detiene; nunca se cuenta como cero. Excepción documentada: `cache_write_tokens` en OpenAI y OpenRouter |
 | ¿Cuándo y con qué código se produjo? | Van dentro del sello desde la versión 0.2.0 |
 | ¿Hay que creerle a la herramienta? | No: el verificador corre sin instalar nada y declara sus propios límites |
 
@@ -72,7 +72,7 @@ Lo que **no** hace, y está dicho en [SECURITY.md](SECURITY.md): no prueba autor
 Dos comportamientos de este repositorio no son invención suya: provienen del marco de **patrones estructurales PESD** del autor, y aquí están implementados y a la vista.
 
 - **P1, sellado encadenado.** Cada registro lleva el digest del anterior, de modo que el orden forma parte de lo sellado. Lo implementa `modec_ce/nucleo.py`; el repositorio trae una cadena mínima propia e independiente, y usa el núcleo PESD solo si está disponible.
-- **P2, centinela de presencia.** Un dato que no llega no se sustituye por un valor por omisión: se marca AUSENTE y el proceso se detiene. Lo implementa `modec_ce/evidencia.py`, y gobierna tanto los campos de uso del proveedor como los campos de procedencia del propio sello, que quedan en `null` y declarados AUSENTE cuando no se pueden obtener.
+- **P2, centinela de presencia.** Un dato que no llega no se sustituye por un valor por omisión: se marca AUSENTE y el proceso se detiene, con una excepción documentada (`cache_write_tokens` en OpenAI y OpenRouter, que se toma como 0 y no entra en la clasificación de presencia). Lo implementa `modec_ce/evidencia.py`, y gobierna tanto los campos de uso del proveedor como los campos de procedencia del propio sello, que quedan en `null` y declarados AUSENTE cuando no se pueden obtener.
 
 Ambos se pueden leer, correr y poner a prueba en este repositorio sin tener acceso a nada más: las pruebas incluyen el caso en que P2 detiene una corrida y el caso en que una cadena reescrita sin firmas es rechazada. La mención está aquí porque describe de dónde viene el diseño, no como referencia a un componente que no se pueda inspeccionar.
 
@@ -156,6 +156,8 @@ Alcance de la replicación: dos proveedores, **una sola carga sintética**. Repl
   python herramientas/verificar_independiente.py evidencia/<carpeta> --hmac-hex <clave_hex>
   ```
   Recalcula el digest SHA-256 de cada registro, cada enlace `hash_previo` y el ahorro de cada corrida a partir de los costos registrados en las llamadas. No recalcula el costo a partir de tokens y tarifa.
+
+  Informa **dos cosas por separado**, y conviene no confundirlas: `integra` responde por la integridad de la cadena, y `recalculo_ahorro` por si el ahorro recalculado cuadra con el resumen. Una cadena íntegra no acredita la cifra de ahorro. Y donde no hay tarifa —el servidor local registra costos en cero— no existe ahorro relativo que recalcular: el campo queda en `NO_APLICA`, que es un dato, no un fallo.
 - **Ancla temporal.** Dos de las tres bitácoras tienen un **sello de tiempo RFC 3161** sobre el digest de su último registro, emitido por FreeTSA, en [`sello/`](sello/):
 
   | Bitácora | Instante acreditado |

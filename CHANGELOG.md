@@ -1,5 +1,62 @@
 # Historia de versiones
 
+## 0.4.2 — 2026-12-08
+
+Corrección de la verificación independiente, que rechazaba una cadena intacta, y de la promesa
+«ausente no es cero» allí donde se enunciaba sin su excepción.
+
+### Verificación independiente
+
+- `herramientas/verificar_independiente.py` responde ahora con **dos indicadores y no con uno**:
+  `integra` responde por la integridad de la cadena, y `recalculo_ahorro` por si el ahorro
+  recalculado cuadra con `resumen.json`. Un solo indicador para las dos preguntas respondía en
+  falso a la primera.
+- **El fallo que esto corrige:** sobre una corrida sin tarifa —el servidor local registra los
+  costos en cero— no hay denominador y el ahorro relativo no existe. La herramienta lo contaba
+  como fallo de la cadena y devolvía `integra: false`, salida 1 y el mensaje «sin llamadas del
+  brazo de referencia», que además era falso: las llamadas estaban. Quien siguiera el LEEME sobre
+  la carpeta sellada que el repositorio publica en cada corrida concluía que la evidencia estaba
+  rota. No lo estaba. Ese caso devuelve ahora `NO_APLICA`, que es un dato y no un fallo.
+- Un `resumen.json` que no declara `ahorro_relativo` se informa como discrepancia. Antes era un
+  `KeyError` y la herramienta se caía en vez de informar.
+- **La comprobación no se ablanda:** un ahorro que no cuadra sigue dando salida 1, y ahora también
+  la da un resumen que no declara la cifra.
+- Los límites del informe declaran que una cadena íntegra **no acredita la cifra de ahorro** cuando
+  el recálculo no se pudo cotejar.
+
+### Integración continua
+
+- El trabajo del piloto local verifica la carpeta sellada **con las dos herramientas**: la del
+  paquete y la que el LEEME ofrece a un tercero, sin dependencias. Hasta aquí solo se corría la
+  primera, de modo que un defecto de la segunda pasaba la comprobación en verde.
+
+### Documentación pública
+
+- La promesa «un dato que el proveedor no informa queda AUSENTE y la corrida se detiene» nombra su
+  **excepción documentada** en los once sitios donde se enuncia como garantía: cuatro en el LEEME
+  —incluida su frase de apertura—, tres en su edición en inglés, el resumen del archivo de
+  citación, el docstring de `modec_ce/proveedores.py`, el de `modec_ce/piloto.py` y el texto que
+  `modec_ce/informe.py` escribe en la página pública. La excepción ya estaba declarada en
+  `SECURITY.md`, en la regla 2 de `CONTRIBUTING.md` y en el diseño del piloto del LEEME; faltaba
+  justamente donde se afirma la garantía.
+- **La excepción se declara ahora con exactitud, y era más amplia de lo escrito.** Decía «si la
+  respuesta no trae `cache_write_tokens`, se toma como 0». MEDIDO sobre `_norm_openai`: también se
+  toma como 0 cuando el campo **viene malformado** —nulo, negativo, texto o booleano—, porque
+  `_entero` devuelve `None` en esos casos y el `or 0` lo convierte en cero. Queda dicho en
+  `SECURITY.md`, en la regla 2 de `CONTRIBUTING.md` y en el docstring del módulo. **No se cambió el
+  código:** endurecerlo sería cambiar la conducta del centinela, y eso no es corregir un dato falso.
+- Tres sitios se dejaron como estaban, a propósito: la definición del patrón P2 en el LEEME
+  —describe el patrón, no la conducta del programa—, el docstring de `modec_ce/evidencia.py`
+  —exacto para lo que ese módulo hace— y la plantilla de propuesta, que remite a `CONTRIBUTING.md`
+  en vez de afirmar la garantía.
+- El LEEME explica los dos indicadores del verificador y el caso `NO_APLICA`.
+
+### Metadatos de versión
+
+- La constante `__version__`, el campo `version` del archivo de citación y su fecha quedan en 0.4.2.
+- El identificador de archivo propio de esta versión se emite al archivarla y por eso no figura en
+  su propio árbol. El de concepto, declarado en el archivo de citación, no cambia.
+
 ## 0.4.1 — 2026-12-07
 
 Actualizacion de una dependencia de la integracion continua y alineacion de los metadatos de version.

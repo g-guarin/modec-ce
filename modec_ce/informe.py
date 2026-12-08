@@ -166,7 +166,8 @@ estimaciones fuera de línea; las de los pilotos provienen del uso informado por
 <p class="tesis">Ordenar el prompt para aprovechar el caché del proveedor es práctica recomendada y no se
 propone aquí como novedad. <b>Lo que MODEC-CE aporta es que la medición quede sellada y la pueda comprobar un
 tercero</b>, con cada cifra marcada como estimada, medida o derivada, y con lo que no se pudo medir declarado
-en vez de contado como cero. Está dirigido a quien debe sostener una cifra de costo ante otro: quien la cobra,
+en vez de contado como cero, salvo una excepción documentada para la escritura de caché de dos
+proveedores. Está dirigido a quien debe sostener una cifra de costo ante otro: quien la cobra,
 quien la compra, quien la audita o quien la publica. El ahorro depende tanto de la forma de la carga que un
 porcentaje ajeno no sirve para decidir: lo que se ofrece es el procedimiento para medir el propio.</p>
 <p>Misma carga multiagente MODEC ({simulacion['carga']['pasos']} pasos, orquestador + {len(simulacion['carga']['agentes'])} agentes).

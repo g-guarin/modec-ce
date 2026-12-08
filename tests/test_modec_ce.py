@@ -544,6 +544,123 @@ class TarifaDelVerificadorTests(unittest.TestCase):
                 self.assertTrue(informe_["integra"])
 
 
+class IntegridadSeparadaDelAhorroTests(unittest.TestCase):
+    """El verificador mezclaba dos preguntas en un solo indicador. Sobre una corrida sin tarifa
+    —servidor local, costos registrados en cero— el ahorro relativo no existe porque no hay
+    denominador, y la herramienta lo contaba como fallo de la cadena: `integra: false`, salida 1 y
+    el mensaje «sin llamadas del brazo de referencia», que además es falso, porque las llamadas
+    están. Un tercero que siguiera el README sobre la carpeta que el repositorio publica en cada
+    corrida concluía que la evidencia estaba rota. No lo estaba.
+
+    Lo que se fija aquí: `integra` responde SOLO por la integridad de la cadena; el recálculo del
+    ahorro responde por separado en `recalculo_ahorro`. Y al revés: `integra: true` no acredita la
+    cifra de ahorro, y los límites del informe tienen que decirlo."""
+
+    RAIZ = Path(__file__).resolve().parents[1]
+
+    def _verificador(self):
+        ruta = self.RAIZ / "herramientas" / "verificar_independiente.py"
+        spec = importlib.util.spec_from_file_location("verificar_independiente", ruta)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def _bitacora(self, carpeta: Path, costo_base: str, costo_modec: str, corridas: dict) -> None:
+        carpeta.mkdir(parents=True, exist_ok=True)
+        cadena = nucleo.CadenaMinima(None, "modec-ce")
+        previo, lineas = None, []
+        for brazo, costo in (("ingenua_rol", costo_base), ("modec", costo_modec)):
+            previo = cadena.sellar({"tipo": "LLAMADA", "corrida": 1, "brazo": brazo,
+                                    "costos_usd": {"standard": costo}}, previo)
+            lineas.append(previo.a_json())
+        (carpeta / "evidencia.jsonl").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+        (carpeta / "resumen.json").write_text(json.dumps({"corridas": corridas}), encoding="utf-8")
+
+    def _salida_del_programa(self, mod, carpeta: Path) -> int:
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            return mod.main(["verificar_independiente.py", str(carpeta)])
+
+    def test_tarifa_cero_no_rompe_la_cadena_ni_da_salida_1(self):
+        v = self._verificador()
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = Path(tmp) / "corrida"
+            self._bitacora(carpeta, "0.000000000", "0.000000000", {"1": {"ahorro_relativo": None}})
+            informe_ = v.verificar(carpeta)
+            self.assertTrue(informe_["integra"], informe_["fallos"])
+            self.assertEqual(informe_["fallos"], [])
+            self.assertEqual(informe_["recalculo_ahorro"], "NO_APLICA")
+            self.assertEqual(informe_["ahorro_recalculado_por_corrida"], {"1": "NO_APLICA"})
+            self.assertEqual(informe_["fallos_ahorro"], [])
+            self.assertEqual(self._salida_del_programa(v, carpeta), 0)
+
+    def test_una_cadena_integra_sin_ahorro_cotejado_lo_declara_en_los_limites(self):
+        """`integra: true` no puede leerse como «el ahorro está comprobado»."""
+        v = self._verificador()
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = Path(tmp) / "corrida"
+            self._bitacora(carpeta, "0.000000000", "0.000000000", {"1": {}})
+            informe_ = v.verificar(carpeta)
+        self.assertTrue(any(x.startswith("AHORRO NO COMPROBADO AQUÍ") for x in informe_["limites"]),
+                        informe_["limites"])
+
+    def test_un_resumen_sin_ahorro_relativo_se_informa_y_no_rompe_la_herramienta(self):
+        """Antes era `KeyError`: la herramienta se caía en vez de informar."""
+        v = self._verificador()
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = Path(tmp) / "corrida"
+            self._bitacora(carpeta, "0.010", "0.004", {"1": {"reduccion_latencia": 0.5}})
+            informe_ = v.verificar(carpeta)
+            self.assertTrue(informe_["integra"], "la cadena está intacta")
+            self.assertEqual(informe_["recalculo_ahorro"], "DISCREPA")
+            self.assertTrue(any("no declara ahorro_relativo" in f for f in informe_["fallos_ahorro"]),
+                            informe_["fallos_ahorro"])
+            self.assertEqual(informe_["ahorro_recalculado_por_corrida"], {"1": 0.6})
+            self.assertEqual(self._salida_del_programa(v, carpeta), 1)
+
+    def test_un_ahorro_que_no_cuadra_sigue_dando_salida_1(self):
+        """Separar los indicadores no puede ablandar la comprobación que sí servía."""
+        v = self._verificador()
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = Path(tmp) / "corrida"
+            self._bitacora(carpeta, "0.010", "0.004", {"1": {"ahorro_relativo": 0.9}})
+            informe_ = v.verificar(carpeta)
+            self.assertTrue(informe_["integra"])
+            self.assertEqual(informe_["recalculo_ahorro"], "DISCREPA")
+            self.assertTrue(any("distinto del resumen" in f for f in informe_["fallos_ahorro"]))
+            self.assertEqual(self._salida_del_programa(v, carpeta), 1)
+
+    def test_sin_llamadas_del_brazo_base_se_dice_eso_y_no_se_confunde_con_tarifa_cero(self):
+        v = self._verificador()
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = Path(tmp) / "corrida"
+            carpeta.mkdir(parents=True)
+            cadena = nucleo.CadenaMinima(None, "modec-ce")
+            previo = cadena.sellar({"tipo": "LLAMADA", "corrida": 1, "brazo": "modec",
+                                    "costos_usd": {"standard": "0.004"}}, None)
+            (carpeta / "evidencia.jsonl").write_text(previo.a_json() + "\n", encoding="utf-8")
+            (carpeta / "resumen.json").write_text(json.dumps({"corridas": {"1": {"ahorro_relativo": 0.6}}}),
+                                                  encoding="utf-8")
+            informe_ = v.verificar(carpeta)
+        self.assertTrue(informe_["integra"], "faltar un brazo no altera la cadena")
+        self.assertTrue(any("no trae llamadas del brazo de referencia" in f for f in informe_["fallos_ahorro"]),
+                        informe_["fallos_ahorro"])
+        self.assertEqual(informe_["recalculo_ahorro"], "DISCREPA")
+
+    def test_las_bitacoras_publicadas_siguen_cuadrando_su_ahorro(self):
+        """La separación no debe dejar de cotejar donde sí hay tarifa."""
+        v = self._verificador()
+        carpetas = sorted((self.RAIZ / "evidencia").glob("piloto_*"))
+        if not carpetas:
+            self.skipTest("sin bitácoras publicadas")
+        for carpeta in carpetas:
+            with self.subTest(bitacora=carpeta.name):
+                informe_ = v.verificar(carpeta)
+                self.assertEqual(informe_["recalculo_ahorro"], "COINCIDE", informe_["fallos_ahorro"])
+                self.assertTrue(informe_["integra"], informe_["fallos"])
+
+
 class DigestDocumentoTests(unittest.TestCase):
     """Sellar un documento por sus bytes valdría para una sola copia: Windows escribe CRLF y Git
     guarda LF. Se digesta la forma canónica —sin BOM y con LF— para que el sello sirva igual sobre
