@@ -79,3 +79,24 @@ jobs:
         run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Suite completa, incluida la prueba del servidor local
         run: python -B -m unittest discover -s tests
+      - name: El repositorio mide su propia corrida y encadena la evidencia
+        # Hasta aqui el trabajo corria la bateria y no ejecutaba ninguna medicion: el repositorio
+        # publicaba simulaciones y pruebas aprobadas, no una corrida propia medida. El comando
+        # devuelve 3 si la corrida se detuvo por un dato que el proveedor no informo, y entonces
+        # el trabajo falla: es la conducta que declara SECURITY.md.
+        run: python -B -m modec_ce piloto-local
+      - name: Verificar la cadena recalculandola
+        # Paso separado a proposito: recalcula la cadena desde el registro y falla si no es
+        # integra. Verificar en el mismo paso que mide no comprueba nada.
+        run: |
+          carpeta="$(ls -d resultados/piloto_local_* | tail -n 1)"
+          echo "CARPETA_CORRIDA=$carpeta" >> "$GITHUB_ENV"
+          python -B -m modec_ce verificar "$carpeta"
+      - name: Dejar la corrida legible sin ejecutar nada
+        run: python -B .github/resumen_corrida.py "$CARPETA_CORRIDA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar la corrida sellada
+        uses: actions/upload-artifact@v7
+        with:
+          name: corrida-sellada
+          path: ${{ env.CARPETA_CORRIDA }}
+          retention-days: 90
