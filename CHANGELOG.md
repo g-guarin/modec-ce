@@ -297,3 +297,17 @@ Primera versión publicable.
 - El piloto se detiene, sin hacer llamadas, si el contenido no es idéntico entre brazos.
 - Documentación: la simulación se declara estimación (no cota), se explican los términos y se corrigen las cifras de corpus.
 - `herramientas/verificar_independiente.py`: verifica una bitácora publicada sin el núcleo PESD.
+
+## Identificadores de archivo por version
+
+El identificador de concepto `10.5281/zenodo.24458219` representa todas las versiones y resuelve
+siempre a la mas reciente: es el declarado en `CITATION.cff` y el recomendado para citar el
+software. Los de cada version concreta:
+
+| Version | Identificador | Fecha de archivo |
+|---|---|---|
+| 0.4.1 | `10.5281/zenodo.24919126` | 2026-12-07 |
+| 0.4.0 | `10.5281/zenodo.24659834` | 2026-11-29 |
+| 0.3.0 | `10.5281/zenodo.24458220` | 2026-11-23 |
+
+Las versiones 0.1.0 y 0.2.0 no tienen identificador de archivo: la 0.2.0 se etiqueto sin publicar.
