@@ -21,7 +21,7 @@ Ese es el adversario para el que se construyó la cadena de evidencia. Qué enca
 | Añadir registros al final | Solo con ancla externa | Sin ancla, la cola no está acotada |
 | Reescribir la bitácora entera y recalcular todo | Solo con clave HMAC o ancla externa | Sin ninguna de las dos, los digest son recalculables por cualquiera. La bitácora del 2026-11-22 sí tiene ancla (ver abajo) |
 | Suplantar al firmante | Solo con clave HMAC, en modo estricto | Ver más abajo |
-| Contar como cero un dato que el proveedor no informó | Sí, con una excepción declarada | P2: el campo queda AUSENTE o VACIO, la medición es NO_EVALUABLE y la corrida se detiene. Excepción documentada: en OpenAI y OpenRouter, `cache_write_tokens` ausente se toma como 0 y no entra en la clasificación de presencia; ver la regla 2 de `CONTRIBUTING.md` |
+| Contar como cero un dato que el proveedor no informó | Sí, con una excepción declarada | P2: el campo queda AUSENTE o VACIO, la medición es NO_EVALUABLE y la corrida se detiene. Excepción documentada: en OpenAI y OpenRouter, `cache_write_tokens` ausente **o malformado** —nulo, negativo, texto o booleano— se toma como 0 y no entra en la clasificación de presencia; ver la regla 2 de `CONTRIBUTING.md` |
 | Elegir una carga o una tarifa favorables | **No** | La bitácora las registra, no las juzga |
 
 La última fila no se resuelve con criptografía: **MODEC-CE no puede decidir si la carga medida se parece a la suya**. Deja registrado con qué carga y con qué tarifa se midió, y permite correr el piloto con la suya. El README publica cómo cambia el ahorro según la forma de la carga.
