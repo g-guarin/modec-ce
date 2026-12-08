@@ -223,7 +223,7 @@ Diseño del piloto:
 - 3 corridas, cada una con su propio valor aleatorio al inicio (para que el caché de una corrida no ayude a la siguiente), con el orden de los brazos alternado y las llamadas intercaladas.
 - Topes de llamadas y de costo, con una cota previa que trata toda la entrada como no cacheada.
 - Se detiene ante un error HTTP, un uso ausente o contenido distinto entre brazos. No sigue redirecciones.
-- Excepción documentada a «ausente no es cero»: en OpenAI y OpenRouter, si la respuesta no trae `cache_write_tokens`, se toma como 0 (ese campo no entra en la clasificación de presencia). El resto de los campos de uso sí fallan cerrado.
+- Excepción documentada a «ausente no es cero»: en OpenAI y OpenRouter, si la respuesta no trae `cache_write_tokens` **o lo trae malformado** —nulo, negativo, texto o booleano—, se toma como 0 (ese campo no entra en la clasificación de presencia). El resto de los campos de uso sí fallan cerrado.
 - No guarda prompts, respuestas ni claves; solo huellas, conteos, latencias, costos y, si hay un fallo, el mensaje de error del proveedor (hasta 300 caracteres).
 - Las tarifas están en `datos/precios.json`, con su fuente y la fecha en que se leyeron.
 
